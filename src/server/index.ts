@@ -3,21 +3,48 @@ import amqp from "amqplib";
 import { publishJSON } from "../internal/pubsub/pubsub.js";
 import { ExchangePerilDirect, PauseKey } from "../internal/routing/routing.js";
 import { type PlayingState } from "../internal/gamelogic/gamestate.js";
+import { getInput, printServerHelp } from "../internal/gamelogic/gamelogic.js";
 
 async function main() {
   console.log("Starting Peril server...");
+  printServerHelp();
 
   const connectionString = "amqp://guest:guest@localhost:5672/";
   const conn = await amqp.connect(connectionString);
-
-  // Create a new confirm channel
   const channel = await conn.createConfirmChannel();
-  const gameState: PlayingState = {
-    isPaused: true,
-  };
-  await publishJSON(channel, ExchangePerilDirect, PauseKey, gameState);
 
   console.log("The connection was successful!");
+
+  while (true) {
+    const input = await getInput();
+
+    // Restart the loop if no input was provided
+    if (input.length > 0 && input[0] !== "") {
+      break;
+    }
+
+    const gameState: PlayingState = {
+      isPaused: true,
+    };
+
+    switch (input[0]) {
+      case "pause":
+        console.log("Pausing the game");
+        gameState.isPaused = true;
+        break;
+      case "resume":
+        console.log("Resuming the game");
+        gameState.isPaused = false;
+        break;
+      case "quit":
+        console.log("Quitting the game");
+        break;
+      default:
+        console.log("This command doesn't exist");
+    }
+
+    await publishJSON(channel, ExchangePerilDirect, PauseKey, gameState);
+  }
 
   process.on("SIGINT", () => {
     console.log("Shutting down the connection.");
