@@ -23,18 +23,18 @@ async function main() {
       break;
     }
 
-    const gameState: PlayingState = {
+    const playingState: PlayingState = {
       isPaused: true,
     };
 
     switch (input[0]) {
       case "pause":
         console.log("Pausing the game");
-        gameState.isPaused = true;
+        playingState.isPaused = true;
         break;
       case "resume":
         console.log("Resuming the game");
-        gameState.isPaused = false;
+        playingState.isPaused = false;
         break;
       case "quit":
         console.log("Quitting the game");
@@ -43,7 +43,7 @@ async function main() {
         console.log("This command doesn't exist");
     }
 
-    await publishJSON(channel, ExchangePerilDirect, PauseKey, gameState);
+    await publishJSON(channel, ExchangePerilDirect, PauseKey, playingState);
   }
 
   process.on("SIGINT", () => {
