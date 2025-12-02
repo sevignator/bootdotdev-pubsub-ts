@@ -2,8 +2,8 @@ import amqp from "amqplib";
 
 import {
   clientWelcome,
-  getInput,
   commandStatus,
+  getInput,
   printClientHelp,
   printQuit,
 } from "../internal/gamelogic/gamelogic.js";

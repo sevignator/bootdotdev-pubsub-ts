@@ -1,9 +1,14 @@
 import amqp from "amqplib";
 
-import { publishJSON } from "../internal/pubsub/pubsub.js";
-import { ExchangePerilDirect, PauseKey } from "../internal/routing/routing.js";
-import { type PlayingState } from "../internal/gamelogic/gamestate.js";
 import { getInput, printServerHelp } from "../internal/gamelogic/gamelogic.js";
+import { type PlayingState } from "../internal/gamelogic/gamestate.js";
+import { declareAndBind, publishJSON } from "../internal/pubsub/pubsub.js";
+import {
+  ExchangePerilDirect,
+  ExchangePerilTopic,
+  GameLogSlug,
+  PauseKey,
+} from "../internal/routing/routing.js";
 
 async function main() {
   console.log("Starting Peril server...");
@@ -12,6 +17,14 @@ async function main() {
   const connectionString = "amqp://guest:guest@localhost:5672/";
   const conn = await amqp.connect(connectionString);
   const channel = await conn.createConfirmChannel();
+
+  await declareAndBind(
+    conn,
+    ExchangePerilTopic,
+    GameLogSlug,
+    PauseKey,
+    "durable",
+  );
 
   console.log("The connection was successful!");
 
