@@ -1,6 +1,10 @@
 import amqp from "amqplib";
 
-import { getInput, printServerHelp } from "../internal/gamelogic/gamelogic.js";
+import {
+  getInput,
+  printQuit,
+  printServerHelp,
+} from "../internal/gamelogic/gamelogic.js";
 import { type PlayingState } from "../internal/gamelogic/gamestate.js";
 import { declareAndBind, publishJSON } from "../internal/pubsub/pubsub.js";
 import {
@@ -18,6 +22,10 @@ async function main() {
   const conn = await amqp.connect(connectionString);
   const channel = await conn.createConfirmChannel();
 
+  process.on("SIGINT", () => {
+    console.log("Shutting down the connection.");
+  });
+
   await declareAndBind(
     conn,
     ExchangePerilTopic,
@@ -31,14 +39,11 @@ async function main() {
   while (true) {
     const input = await getInput();
 
-    // Restart the loop if no input was provided
-    if (input.length > 0 && input[0] !== "") {
-      break;
-    }
-
     const playingState: PlayingState = {
       isPaused: true,
     };
+
+    console.log(input[0]);
 
     switch (input[0]) {
       case "pause":
@@ -50,7 +55,10 @@ async function main() {
         playingState.isPaused = false;
         break;
       case "quit":
-        console.log("Quitting the game");
+        printQuit();
+        process.exit();
+      case "help":
+        printServerHelp();
         break;
       default:
         console.log("This command doesn't exist");
@@ -58,10 +66,6 @@ async function main() {
 
     await publishJSON(channel, ExchangePerilDirect, PauseKey, playingState);
   }
-
-  process.on("SIGINT", () => {
-    console.log("Shutting down the connection.");
-  });
 }
 
 main().catch(async (err) => {

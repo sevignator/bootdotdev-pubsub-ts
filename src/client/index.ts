@@ -7,10 +7,14 @@ import {
   printClientHelp,
   printQuit,
 } from "../internal/gamelogic/gamelogic.js";
-import { GameState } from "../internal/gamelogic/gamestate.js";
+import {
+  GameState,
+  type PlayingState,
+} from "../internal/gamelogic/gamestate.js";
 import { commandMove } from "../internal/gamelogic/move.js";
+import { handlePause } from "../internal/gamelogic/pause.js";
 import { commandSpawn } from "../internal/gamelogic/spawn.js";
-import { declareAndBind } from "../internal/pubsub/pubsub.js";
+import { declareAndBind, subscribeJSON } from "../internal/pubsub/pubsub.js";
 import { ExchangePerilDirect, PauseKey } from "../internal/routing/routing.js";
 
 async function main() {
@@ -20,26 +24,39 @@ async function main() {
   const conn = await amqp.connect(connectionString);
   const username = await clientWelcome();
 
-  await declareAndBind(
+  const gameState = new GameState(username);
+
+  await subscribeJSON(
     conn,
     ExchangePerilDirect,
     `${PauseKey}.${username}`,
     PauseKey,
     "transient",
+    handlerPause(gameState),
   );
-
-  const gameState = new GameState(username);
 
   while (true) {
     const input = await getInput();
 
     switch (input[0]) {
       case "spawn": {
-        commandSpawn(gameState, input);
+        try {
+          commandSpawn(gameState, input);
+        } catch (e) {
+          if (e instanceof Error) {
+            console.log(e.message);
+          }
+        }
         break;
       }
       case "move": {
-        commandMove(gameState, input);
+        try {
+          commandMove(gameState, input);
+        } catch (e) {
+          if (e instanceof Error) {
+            console.log(e.message);
+          }
+        }
         break;
       }
       case "status": {
@@ -56,7 +73,7 @@ async function main() {
       }
       case "quit": {
         printQuit();
-        break;
+        process.exit();
       }
       default: {
         console.log("This command doesn't exist");
@@ -69,3 +86,10 @@ main().catch((err) => {
   console.error("Fatal error:", err);
   process.exit(1);
 });
+
+function handlerPause(gs: GameState): (ps: PlayingState) => void {
+  return (playingState) => {
+    handlePause(gs, playingState);
+    process.stdout.write("> ");
+  };
+}
