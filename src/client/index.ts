@@ -1,5 +1,6 @@
 import amqp from "amqplib";
 
+import { type ArmyMove } from "../internal/gamelogic/gamedata.js";
 import {
   clientWelcome,
   commandStatus,
@@ -11,17 +12,22 @@ import {
   GameState,
   type PlayingState,
 } from "../internal/gamelogic/gamestate.js";
-import { commandMove } from "../internal/gamelogic/move.js";
+import { commandMove, handleMove } from "../internal/gamelogic/move.js";
 import { handlePause } from "../internal/gamelogic/pause.js";
 import { commandSpawn } from "../internal/gamelogic/spawn.js";
-import { declareAndBind, subscribeJSON } from "../internal/pubsub/pubsub.js";
-import { ExchangePerilDirect, PauseKey } from "../internal/routing/routing.js";
+import { publishJSON, subscribeJSON } from "../internal/pubsub/pubsub.js";
+import {
+  ExchangePerilDirect,
+  ExchangePerilTopic,
+  PauseKey,
+} from "../internal/routing/routing.js";
 
 async function main() {
   console.log("Starting Peril client...");
 
   const connectionString = "amqp://guest:guest@localhost:5672/";
   const conn = await amqp.connect(connectionString);
+  const channel = await conn.createConfirmChannel();
   const username = await clientWelcome();
 
   const gameState = new GameState(username);
@@ -33,6 +39,15 @@ async function main() {
     PauseKey,
     "transient",
     handlerPause(gameState),
+  );
+
+  await subscribeJSON(
+    conn,
+    ExchangePerilTopic,
+    `army_moves.${username}`,
+    "army_moves.*",
+    "transient",
+    handlerMove(gameState),
   );
 
   while (true) {
@@ -51,7 +66,14 @@ async function main() {
       }
       case "move": {
         try {
-          commandMove(gameState, input);
+          const move = commandMove(gameState, input);
+          await publishJSON(
+            channel,
+            ExchangePerilTopic,
+            `army_moves.${username}`,
+            move,
+          );
+          console.log("The move was published successfully");
         } catch (e) {
           if (e instanceof Error) {
             console.log(e.message);
@@ -90,6 +112,13 @@ main().catch((err) => {
 function handlerPause(gs: GameState): (ps: PlayingState) => void {
   return (playingState) => {
     handlePause(gs, playingState);
+    process.stdout.write("> ");
+  };
+}
+
+function handlerMove(gs: GameState): (move: ArmyMove) => void {
+  return (move) => {
+    handleMove(gs, move);
     process.stdout.write("> ");
   };
 }
