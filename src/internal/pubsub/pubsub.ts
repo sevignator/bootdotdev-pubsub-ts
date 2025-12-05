@@ -1,6 +1,7 @@
 import amqp from "amqplib";
 
-type SimpleQueueType = "durable" | "transient";
+export type SimpleQueueType = "durable" | "transient";
+export type AckType = "Ack" | "NackRequeue" | "NackDiscard";
 
 export async function publishJSON<T>(
   ch: amqp.ConfirmChannel,
@@ -42,7 +43,7 @@ export async function subscribeJSON<T>(
   queueName: string,
   key: string,
   queueType: SimpleQueueType, // an enum to represent "durable" or "transient"
-  handler: (data: T) => void,
+  handler: (data: T) => AckType,
 ): Promise<void> {
   const [channel, queue] = await declareAndBind(
     conn,
@@ -58,7 +59,20 @@ export async function subscribeJSON<T>(
     }
 
     const content = JSON.parse(message.content.toString());
-    handler(content);
-    channel.ack(message);
+    const ackType = handler(content);
+
+    switch (ackType) {
+      case "Ack":
+        channel.ack(message);
+        break;
+      case "NackRequeue":
+        channel.nack(message, false, true);
+        break;
+      case "NackDiscard":
+        channel.nack(message, false, false);
+        break;
+    }
+
+    console.log(ackType);
   });
 }

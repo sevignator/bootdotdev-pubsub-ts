@@ -1,5 +1,6 @@
 import amqp from "amqplib";
 
+import { MoveOutcome } from "../internal/gamelogic/move.js";
 import { type ArmyMove } from "../internal/gamelogic/gamedata.js";
 import {
   clientWelcome,
@@ -15,7 +16,11 @@ import {
 import { commandMove, handleMove } from "../internal/gamelogic/move.js";
 import { handlePause } from "../internal/gamelogic/pause.js";
 import { commandSpawn } from "../internal/gamelogic/spawn.js";
-import { publishJSON, subscribeJSON } from "../internal/pubsub/pubsub.js";
+import {
+  type AckType,
+  publishJSON,
+  subscribeJSON,
+} from "../internal/pubsub/pubsub.js";
 import {
   ExchangePerilDirect,
   ExchangePerilTopic,
@@ -109,16 +114,28 @@ main().catch((err) => {
   process.exit(1);
 });
 
-function handlerPause(gs: GameState): (ps: PlayingState) => void {
+function handlerPause(gs: GameState): (playingState: PlayingState) => AckType {
   return (playingState) => {
     handlePause(gs, playingState);
     process.stdout.write("> ");
+    return "Ack";
   };
 }
 
-function handlerMove(gs: GameState): (move: ArmyMove) => void {
+function handlerMove(gs: GameState): (move: ArmyMove) => AckType {
   return (move) => {
-    handleMove(gs, move);
+    const moveOutcome = handleMove(gs, move);
     process.stdout.write("> ");
+
+    switch (moveOutcome) {
+      case MoveOutcome.Safe:
+        return "Ack";
+      case MoveOutcome.MakeWar:
+        return "Ack";
+      case MoveOutcome.SamePlayer:
+        return "NackDiscard";
+      default:
+        return "NackDiscard";
+    }
   };
 }
