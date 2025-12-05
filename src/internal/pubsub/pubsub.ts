@@ -1,4 +1,5 @@
 import amqp from "amqplib";
+import { ExchangePerilDeadLetter } from "../routing/routing.js";
 
 export type SimpleQueueType = "durable" | "transient";
 export type AckType = "Ack" | "NackRequeue" | "NackDiscard";
@@ -26,11 +27,19 @@ export async function declareAndBind(
   queueType: SimpleQueueType,
 ): Promise<[amqp.Channel, amqp.Replies.AssertQueue]> {
   const channel = await conn.createChannel();
-  const queue = await channel.assertQueue(queueName, {
+  const options: amqp.Options.AssertQueue = {
     durable: queueType === "durable",
     autoDelete: queueType === "transient",
     exclusive: queueType === "transient",
-  });
+  };
+
+  if (queueType === "transient") {
+    options.arguments = {
+      "x-dead-letter-exchange": ExchangePerilDeadLetter,
+    };
+  }
+
+  const queue = await channel.assertQueue(queueName, options);
 
   await channel.bindQueue(queue.queue, exchange, key);
 
