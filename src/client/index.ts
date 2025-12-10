@@ -1,7 +1,5 @@
 import amqp from "amqplib";
 
-import { MoveOutcome } from "../internal/gamelogic/move.js";
-import { type ArmyMove } from "../internal/gamelogic/gamedata.js";
 import {
   clientWelcome,
   commandStatus,
@@ -9,23 +7,17 @@ import {
   printClientHelp,
   printQuit,
 } from "../internal/gamelogic/gamelogic.js";
-import {
-  GameState,
-  type PlayingState,
-} from "../internal/gamelogic/gamestate.js";
-import { commandMove, handleMove } from "../internal/gamelogic/move.js";
-import { handlePause } from "../internal/gamelogic/pause.js";
+import { GameState } from "../internal/gamelogic/gamestate.js";
+import { commandMove } from "../internal/gamelogic/move.js";
 import { commandSpawn } from "../internal/gamelogic/spawn.js";
-import {
-  type AckType,
-  publishJSON,
-  subscribeJSON,
-} from "../internal/pubsub/pubsub.js";
+import { publishJSON, subscribeJSON } from "../internal/pubsub/pubsub.js";
 import {
   ExchangePerilDirect,
   ExchangePerilTopic,
   PauseKey,
 } from "../internal/routing/routing.js";
+import { handlerMove } from "./handlers/handlerMove.js";
+import { handlerPause } from "./handlers/handlerPause.js";
 
 async function main() {
   console.log("Starting Peril client...");
@@ -52,7 +44,7 @@ async function main() {
     `army_moves.${username}`,
     "army_moves.*",
     "transient",
-    handlerMove(gameState),
+    handlerMove(gameState, channel, username),
   );
 
   while (true) {
@@ -113,29 +105,3 @@ main().catch((err) => {
   console.error("Fatal error:", err);
   process.exit(1);
 });
-
-function handlerPause(gs: GameState): (playingState: PlayingState) => AckType {
-  return (playingState) => {
-    handlePause(gs, playingState);
-    process.stdout.write("> ");
-    return "Ack";
-  };
-}
-
-function handlerMove(gs: GameState): (move: ArmyMove) => AckType {
-  return (move) => {
-    const moveOutcome = handleMove(gs, move);
-    process.stdout.write("> ");
-
-    switch (moveOutcome) {
-      case MoveOutcome.Safe:
-        return "Ack";
-      case MoveOutcome.MakeWar:
-        return "Ack";
-      case MoveOutcome.SamePlayer:
-        return "NackDiscard";
-      default:
-        return "NackDiscard";
-    }
-  };
-}
