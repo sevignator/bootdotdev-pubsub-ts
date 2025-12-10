@@ -1,10 +1,15 @@
+import amqp from "amqplib";
+
 import { type RecognitionOfWar } from "../../internal/gamelogic/gamedata.js";
 import { type GameState } from "../../internal/gamelogic/gamestate.js";
 import { handleWar, WarOutcome } from "../../internal/gamelogic/war.js";
 import { type AckType } from "../../internal/pubsub/types.js";
+import { publishGameLog } from "../index.js";
 
 export function handlerWar(
   gs: GameState,
+  ch: amqp.ConfirmChannel,
+  username: string,
 ): (rw: RecognitionOfWar) => Promise<AckType> {
   return async (rw) => {
     const outcome = handleWar(gs, rw);
@@ -17,13 +22,37 @@ export function handlerWar(
         return "NackDiscard";
       }
       case WarOutcome.OpponentWon: {
-        return "Ack";
+        const { winner, loser } = outcome;
+        const message = `${winner} won a war against ${loser}`;
+
+        try {
+          await publishGameLog(ch, username, message);
+          return "Ack";
+        } catch {
+          return "NackRequeue";
+        }
       }
       case WarOutcome.YouWon: {
-        return "Ack";
+        const { winner, loser } = outcome;
+        const message = `${winner} won a war against ${loser}`;
+
+        try {
+          await publishGameLog(ch, username, message);
+          return "Ack";
+        } catch {
+          return "NackRequeue";
+        }
       }
       case WarOutcome.Draw: {
-        return "Ack";
+        const { attacker, defender } = outcome;
+        const message = `A war between ${attacker} and ${defender} resulted in a draw`;
+
+        try {
+          await publishGameLog(ch, username, message);
+          return "Ack";
+        } catch {
+          return "NackRequeue";
+        }
       }
       default: {
         console.log("Invalid outcome");

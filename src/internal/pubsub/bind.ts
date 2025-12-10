@@ -1,6 +1,6 @@
 import amqp from "amqplib";
 import { ExchangePerilDeadLetter } from "../routing/routing.js";
-import { SimpleQueueType } from "./types.js";
+import { type SimpleQueueType } from "./types.js";
 
 export async function declareAndBind(
   conn: amqp.ChannelModel,

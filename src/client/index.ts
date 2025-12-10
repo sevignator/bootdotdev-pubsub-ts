@@ -10,7 +10,7 @@ import {
 import { GameState } from "../internal/gamelogic/gamestate.js";
 import { commandMove } from "../internal/gamelogic/move.js";
 import { commandSpawn } from "../internal/gamelogic/spawn.js";
-import { publishJSON } from "../internal/pubsub/publish.js";
+import { publishJSON, publishMsgPack } from "../internal/pubsub/publish.js";
 import { subscribeJSON } from "../internal/pubsub/subscribe.js";
 import {
   ExchangePerilDirect,
@@ -21,6 +21,8 @@ import {
 import { handlerMove } from "./handlers/handlerMove.js";
 import { handlerPause } from "./handlers/handlerPause.js";
 import { handlerWar } from "./handlers/handlerWar.js";
+import { type GameLog } from "../internal/gamelogic/logs.js";
+import { GameLogSlug } from "../internal/routing/routing.js";
 
 async function main() {
   console.log("Starting Peril client...");
@@ -56,7 +58,7 @@ async function main() {
     WarRecognitionsPrefix,
     `${WarRecognitionsPrefix}.*`,
     "durable",
-    handlerWar(gameState),
+    handlerWar(gameState, channel, username),
   );
 
   while (true) {
@@ -117,3 +119,22 @@ main().catch((err) => {
   console.error("Fatal error:", err);
   process.exit(1);
 });
+
+export async function publishGameLog(
+  ch: amqp.ConfirmChannel,
+  username: string,
+  message: string,
+) {
+  const gameLog: GameLog = {
+    timestamp: Date.now(),
+    username,
+    message,
+  };
+
+  await publishMsgPack(
+    ch,
+    ExchangePerilTopic,
+    `${GameLogSlug}.${username}`,
+    gameLog,
+  );
+}

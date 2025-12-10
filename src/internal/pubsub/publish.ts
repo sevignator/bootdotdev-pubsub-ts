@@ -14,6 +14,8 @@ export async function publishJSON<T>(
     contentType: "application/json",
     contentEncoding: "utf-8",
   });
+
+  await ch.waitForConfirms();
 }
 
 export async function publishMsgPack<T>(
@@ -32,4 +34,6 @@ export async function publishMsgPack<T>(
   ch.publish(exchange, routingKey, body, {
     contentType: "application/x-msgpack",
   });
+
+  await ch.waitForConfirms();
 }
