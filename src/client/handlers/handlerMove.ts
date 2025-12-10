@@ -29,13 +29,17 @@ export function handlerMove(
           defender: gs.getPlayerSnap(),
         };
 
-        await publishJSON(
-          channel,
-          ExchangePerilTopic,
-          `${WarRecognitionsPrefix}.${username}`,
-          recognition,
-        );
-        return "NackRequeue";
+        try {
+          await publishJSON(
+            channel,
+            ExchangePerilTopic,
+            `${WarRecognitionsPrefix}.${username}`,
+            recognition,
+          );
+          return "Ack";
+        } catch {
+          return "NackDiscard";
+        }
       case MoveOutcome.SamePlayer:
         return "NackDiscard";
       default:
