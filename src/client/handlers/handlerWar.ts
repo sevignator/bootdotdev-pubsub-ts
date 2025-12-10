@@ -1,7 +1,7 @@
 import { type RecognitionOfWar } from "../../internal/gamelogic/gamedata.js";
 import { type GameState } from "../../internal/gamelogic/gamestate.js";
 import { handleWar, WarOutcome } from "../../internal/gamelogic/war.js";
-import { type AckType } from "../../internal/pubsub/pubsub.js";
+import { type AckType } from "../../internal/pubsub/types.js";
 
 export function handlerWar(
   gs: GameState,

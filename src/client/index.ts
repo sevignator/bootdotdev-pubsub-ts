@@ -10,7 +10,8 @@ import {
 import { GameState } from "../internal/gamelogic/gamestate.js";
 import { commandMove } from "../internal/gamelogic/move.js";
 import { commandSpawn } from "../internal/gamelogic/spawn.js";
-import { publishJSON, subscribeJSON } from "../internal/pubsub/pubsub.js";
+import { publishJSON } from "../internal/pubsub/publish.js";
+import { subscribeJSON } from "../internal/pubsub/subscribe.js";
 import {
   ExchangePerilDirect,
   ExchangePerilTopic,

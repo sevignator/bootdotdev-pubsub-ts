@@ -19,3 +19,7 @@ This is the starter code used in Boot.dev's [Learn Pub/Sub](https://www.boot.dev
 ## Using RabbitMQ
 
 When RabbitMQ is running, the server itself will run on port `5672`. To access the web client, visit http://localhost:15672/.
+
+## Tech
+
+- [MessagePack](https://msgpack.org/)

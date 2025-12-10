@@ -3,7 +3,7 @@ import {
   type PlayingState,
 } from "../../internal/gamelogic/gamestate.js";
 import { handlePause } from "../../internal/gamelogic/pause.js";
-import { type AckType } from "../../internal/pubsub/pubsub.js";
+import { type AckType } from "../../internal/pubsub/types.js";
 
 export function handlerPause(
   gs: GameState,

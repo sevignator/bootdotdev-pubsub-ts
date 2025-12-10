@@ -6,7 +6,8 @@ import {
   printServerHelp,
 } from "../internal/gamelogic/gamelogic.js";
 import { type PlayingState } from "../internal/gamelogic/gamestate.js";
-import { declareAndBind, publishJSON } from "../internal/pubsub/pubsub.js";
+import { publishJSON } from "../internal/pubsub/publish.js";
+import { declareAndBind } from "../internal/pubsub/bind.js";
 import {
   ExchangePerilDirect,
   ExchangePerilTopic,
