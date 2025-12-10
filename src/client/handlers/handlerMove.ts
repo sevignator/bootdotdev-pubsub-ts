@@ -1,5 +1,8 @@
 import { type ConfirmChannel } from "amqplib";
-import { type ArmyMove } from "../../internal/gamelogic/gamedata.js";
+import {
+  type RecognitionOfWar,
+  type ArmyMove,
+} from "../../internal/gamelogic/gamedata.js";
 import { type GameState } from "../../internal/gamelogic/gamestate.js";
 import { handleMove, MoveOutcome } from "../../internal/gamelogic/move.js";
 import { publishJSON, type AckType } from "../../internal/pubsub/pubsub.js";
@@ -21,11 +24,16 @@ export function handlerMove(
       case MoveOutcome.Safe:
         return "Ack";
       case MoveOutcome.MakeWar:
+        const recognition: RecognitionOfWar = {
+          attacker: move.player,
+          defender: gs.getPlayerSnap(),
+        };
+
         await publishJSON(
           channel,
           ExchangePerilTopic,
           `${WarRecognitionsPrefix}.${username}`,
-          move,
+          recognition,
         );
         return "NackRequeue";
       case MoveOutcome.SamePlayer:

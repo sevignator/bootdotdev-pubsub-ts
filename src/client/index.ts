@@ -15,9 +15,11 @@ import {
   ExchangePerilDirect,
   ExchangePerilTopic,
   PauseKey,
+  WarRecognitionsPrefix,
 } from "../internal/routing/routing.js";
 import { handlerMove } from "./handlers/handlerMove.js";
 import { handlerPause } from "./handlers/handlerPause.js";
+import { handlerWar } from "./handlers/handlerWar.js";
 
 async function main() {
   console.log("Starting Peril client...");
@@ -45,6 +47,15 @@ async function main() {
     "army_moves.*",
     "transient",
     handlerMove(gameState, channel, username),
+  );
+
+  await subscribeJSON(
+    conn,
+    ExchangePerilTopic,
+    WarRecognitionsPrefix,
+    `${WarRecognitionsPrefix}.*`,
+    "durable",
+    handlerWar(gameState),
   );
 
   while (true) {
