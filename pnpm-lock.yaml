@@ -18,6 +18,9 @@ importers:
       '@types/amqplib':
         specifier: ^0.10.7
         version: 0.10.8
+      '@types/msgpack':
+        specifier: ^0.0.34
+        version: 0.0.34
       '@types/node':
         specifier: ^20.0.0
         version: 20.19.25
@@ -169,6 +172,9 @@ packages:
   '@types/amqplib@0.10.8':
     resolution: {integrity: sha512-vtDp8Pk1wsE/AuQ8/Rgtm6KUZYqcnTgNvEHwzCkX8rL7AGsC6zqAfKAAJhUZXFhM/Pp++tbnUHiam/8vVpPztA==}
 
+  '@types/msgpack@0.0.34':
+    resolution: {integrity: sha512-kapJ2u0HZO7rmkeWkdcfFazZ+UQbGF5Fn2YM2uVTgI4Otdyi3CYDlQarEXI0tMRFvfflIeMTodukX6RtPlFiLw==}
+
   '@types/node@20.19.25':
     resolution: {integrity: sha512-ZsJzA5thDQMSQO788d7IocwwQbI8B5OPzmqNvpf3NY/+MHDAS759Wo0gd2WQeXYt5AAAQjzcrTVC6SKCuYgoCQ==}
 
@@ -299,6 +305,8 @@ snapshots:
   '@types/amqplib@0.10.8':
     dependencies:
       '@types/node': 20.19.25
+
+  '@types/msgpack@0.0.34': {}
 
   '@types/node@20.19.25':
     dependencies:

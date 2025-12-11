@@ -7,13 +7,14 @@ import {
 } from "../internal/gamelogic/gamelogic.js";
 import { type PlayingState } from "../internal/gamelogic/gamestate.js";
 import { publishJSON } from "../internal/pubsub/publish.js";
-import { declareAndBind } from "../internal/pubsub/bind.js";
 import {
   ExchangePerilDirect,
   ExchangePerilTopic,
   GameLogSlug,
   PauseKey,
 } from "../internal/routing/routing.js";
+import { subscribeMsgPack } from "../internal/pubsub/subscribe.js";
+import { GameLog, writeLog } from "../internal/gamelogic/logs.js";
 
 async function main() {
   console.log("Starting Peril server...");
@@ -27,12 +28,17 @@ async function main() {
     console.log("Shutting down the connection.");
   });
 
-  await declareAndBind(
+  await subscribeMsgPack(
     conn,
     ExchangePerilTopic,
     GameLogSlug,
-    PauseKey,
+    `${GameLogSlug}.*`,
     "durable",
+    async (data: GameLog) => {
+      await writeLog(data);
+      console.log("> ");
+      return "Ack";
+    },
   );
 
   console.log("The connection was successful!");
