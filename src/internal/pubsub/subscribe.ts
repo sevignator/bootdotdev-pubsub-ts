@@ -67,6 +67,8 @@ export async function subscribe<T>(
     simpleQueueType,
   );
 
+  await channel.prefetch(1);
+
   channel.consume(queue.queue, async (message: amqp.ConsumeMessage | null) => {
     if (!message) {
       return;

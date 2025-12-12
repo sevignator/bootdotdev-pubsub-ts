@@ -4,6 +4,7 @@ import {
   clientWelcome,
   commandStatus,
   getInput,
+  getMaliciousLog,
   printClientHelp,
   printQuit,
 } from "../internal/gamelogic/gamelogic.js";
@@ -101,7 +102,24 @@ async function main() {
         break;
       }
       case "spam": {
-        console.log("Spamming not allowed yet!");
+        try {
+          const word = input[1];
+
+          if (!word) {
+            throw new Error("Provide a amount of times to spam!");
+          }
+
+          const spamCount = Number.parseInt(word);
+
+          for (let i = 0; i < spamCount; i++) {
+            const logMessage = getMaliciousLog();
+            await publishGameLog(channel, username, logMessage);
+          }
+        } catch (e) {
+          if (e instanceof Error) {
+            console.log(e.message);
+          }
+        }
         break;
       }
       case "quit": {
