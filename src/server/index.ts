@@ -44,6 +44,11 @@ async function main() {
   console.log("The connection was successful!");
 
   while (true) {
+    if (!process.stdin.isTTY) {
+      console.log("Non-interactive mode: skipping command input.");
+      return;
+    }
+
     const input = await getInput();
 
     const playingState: PlayingState = {
@@ -65,10 +70,6 @@ async function main() {
         printQuit();
         process.exit();
       case "help":
-        if (!process.stdin.isTTY) {
-          console.log("Non-interactive mode: skipping command input.");
-          return;
-        }
         printServerHelp();
         break;
       default:
